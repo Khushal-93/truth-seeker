@@ -44,29 +44,41 @@ async def analyze_media(file: UploadFile = File(...)):
     if detector is None:
         raise HTTPException(status_code=500, detail="Model not loaded")
 
-    # Save uploaded file to temp
-    suffix = os.path.splitext(file.filename)[1]
-    with NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-        shutil.copyfileobj(file.file, tmp)
-        tmp_path = tmp.name
+    suffix = os.path.splitext(file.filename or "")[1]
+    tmp_path = None
 
     try:
+        with NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp_path = tmp.name
+            shutil.copyfileobj(file.file, tmp)
+
         print(f"Analyzing file: {file.filename} at {tmp_path}")
         result = detector.predict(tmp_path)
-        
-        # Clean up
-        os.unlink(tmp_path)
-        
+
         if "error" in result:
-             raise HTTPException(status_code=400, detail=result["error"])
-             
+            raise HTTPException(status_code=400, detail=result["error"])
+
         return result
 
+    except HTTPException:
+        # Preserve intentional API responses such as invalid-media (400).
+        raise
     except Exception as e:
         print(f"Error analyzing {file.filename}: {e}")
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
-        raise HTTPException(status_code=500, detail=str(e))
+        # Avoid returning internal exception details to API clients.
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to analyze uploaded media.",
+        ) from e
+    finally:
+        # Remove the temporary upload on success and every error path.
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except FileNotFoundError:
+                pass
+            except OSError as cleanup_error:
+                print(f"Failed to remove temporary upload: {cleanup_error}")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
