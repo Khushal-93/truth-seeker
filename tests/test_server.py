@@ -75,9 +75,22 @@ class AnalyzeMediaTests(unittest.TestCase):
         self.assertEqual(len(paths), 1)
         self.assertFalse(os.path.exists(paths[0]))
 
-    def test_success_returns_detector_result(self):
+    def test_success_returns_detector_result_and_cleans_temp_file(self):
         expected = {"is_deepfake": False, "confidence": 12.5}
-        self.assertEqual(self.run_upload(FakeDetector(result=expected)), expected)
+        paths = []
+        real_named_tempfile = server.NamedTemporaryFile
+
+        def recording_tempfile(*args, **kwargs):
+            temp_file = real_named_tempfile(*args, **kwargs)
+            paths.append(temp_file.name)
+            return temp_file
+
+        with patch.object(server, "NamedTemporaryFile", side_effect=recording_tempfile):
+            result = self.run_upload(FakeDetector(result=expected))
+
+        self.assertEqual(result, expected)
+        self.assertEqual(len(paths), 1)
+        self.assertFalse(os.path.exists(paths[0]))
 
 
 if __name__ == "__main__":
