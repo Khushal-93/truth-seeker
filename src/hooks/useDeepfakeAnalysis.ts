@@ -9,6 +9,9 @@ export interface AnalysisResult {
 }
 
 const analysisCache = new Map<string, AnalysisResult>();
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export const useDeepfakeAnalysis = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -22,7 +25,7 @@ export const useDeepfakeAnalysis = () => {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch("http://localhost:8000/api/analyze", {
+      const response = await fetch(`${API_BASE_URL}/api/analyze`, {
         method: "POST",
         body: formData,
       });
@@ -49,9 +52,8 @@ export const useDeepfakeAnalysis = () => {
       setResult(analysisResult);
     } catch (error) {
       console.error("Analysis Error:", error);
-      // Fallback or Error State? For now, we show a basic error reason if possible in UI, 
+      // Fallback or Error State? For now, we show a basic error reason if possible in UI,
       // but the UI expects a Result object.
-      // Let's create an error result
       const errorResult: AnalysisResult = {
         isDeepfake: false,
         confidence: 0,
