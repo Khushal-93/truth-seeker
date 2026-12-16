@@ -130,6 +130,18 @@ pip install -r requirements_server.txt
 python server.py
 ```
 
+### Backend CORS configuration
+
+The API accepts browser requests only from the origins listed in the `CORS_ORIGINS` environment variable. Set it to a comma-separated list of trusted frontend origins before starting the backend.
+
+For local Vite development, the default is `http://localhost:5173`. For deployment, configure the exact HTTPS origin of your frontend, for example:
+
+```bash
+CORS_ORIGINS=https://your-frontend.example.com
+```
+
+Do not use a wildcard origin when credentials are enabled. If multiple frontends are trusted, separate their origins with commas.
+
 ## Frontend setup
 ```
 npm install
@@ -201,6 +213,7 @@ Please ensure your code follows the project structure and does not break existin
 ---
 
 ## 📜 License
+
 This project is licensed under the MIT License.
 See the [LICENSE](./LICENSE) file for details.
 
