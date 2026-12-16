@@ -13,13 +13,19 @@ from video_deepfake.inference.predict import DeepfakeDetector
 
 app = FastAPI(title="DeepGuard AI Server")
 
-# Allow CORS for frontend
+# Configure trusted frontend origins through CORS_ORIGINS (comma-separated).
+# Keep local Vite development available by default without allowing every origin.
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Allow all for development convenience
+    allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["POST"],
+    allow_headers=["Content-Type"],
 )
 
 # Initialize Model (Lazy load or global)
